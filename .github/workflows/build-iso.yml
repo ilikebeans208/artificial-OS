@@ -1,0 +1,33 @@
+name: artificialOS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Build ISO in Debian trixie container
+        run: |
+          chmod +x build-tahoe-iso.sh
+          docker run --rm --privileged \
+            -v "$PWD":/src -w /src \
+            debian:trixie bash ./build-tahoe-iso.sh
+
+      - name: Show result
+        run: ls -lh tahoe-build/*.iso
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TahoeLive-ISO
+          path: tahoe-build/*.iso
+          compression-level: 0
+          retention-days: 7
