@@ -37,7 +37,6 @@ kde-plasma-desktop
 sddm
 qt6-style-kvantum
 qt5-style-kvantum
-kvantum
 fonts-inter
 fonts-noto-color-emoji
 kde-config-gtk-style
@@ -47,7 +46,6 @@ konsole
 ark
 okular
 gwenview
-spectacle
 # Browser
 firefox-esr
 # Network / Wi-Fi
