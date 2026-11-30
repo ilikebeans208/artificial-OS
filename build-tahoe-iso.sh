@@ -27,7 +27,7 @@ lb config \
   --apt-recommends true \
   --iso-application "artificialOS" \
   --iso-volume "ARTIFICIALOS" \
-  --bootappend-live "boot=live components quiet splash username=user hostname=artificialos locales=en_US.UTF-8 keyboard-layouts=us timezone=America/New_York"
+  --bootappend-live "boot=live components persistence quiet splash username=user hostname=artificialos locales=en_US.UTF-8 keyboard-layouts=us timezone=America/New_York"
 
 # ---------------------------------------------------------------- packages
 mkdir -p config/package-lists
@@ -76,6 +76,14 @@ libgtk-3-bin
 librsvg2-bin
 imagemagick
 plymouth
+# Saving files/apps to the drive, app store
+kdialog
+sudo
+fdisk
+parted
+flatpak
+plasma-discover
+plasma-discover-backend-flatpak
 EOF
 
 # ------------------------------------------------- theme install (chroot hook)
@@ -244,6 +252,14 @@ cat > "$A/icon-store.svg" <<'SVG_EOF'
 <rect x="3.75" y="3.75" width="56.5" height="56.5" rx="14.25" fill="none" stroke="url(#ar)" stroke-width="1.5"/><path d="M32 15v22M23 29l9 9 9-9" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="4.5"/><path d="M17 42v5a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3v-5" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="4.5"/></svg>
 SVG_EOF
 
+cat > "$A/plasma-start.svg" <<'SVG_EOF'
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 80 32"><defs><style id="current-color-scheme" type="text/css">.ColorScheme-Text { color:#ffffff; }</style></defs>
+<g id="16-16-start-here-kde" class="ColorScheme-Text" fill="currentColor" transform="translate(0,0)"><rect width="16" height="16" opacity="0"/><g transform="translate(8.0,8.0) scale(0.04416) translate(-274,-255)"><path d="M256 120 C262 205 308 250 392 256 C308 262 262 307 256 392 C250 307 204 262 120 256 C204 250 250 205 256 120Z"/><path d="M388 118 C391 142 404 155 428 158 C404 161 391 174 388 198 C385 174 372 161 348 158 C372 155 385 142 388 118Z"/></g></g>
+<g id="22-22-start-here-kde" class="ColorScheme-Text" fill="currentColor" transform="translate(18,0)"><rect width="22" height="22" opacity="0"/><g transform="translate(11.0,11.0) scale(0.06071) translate(-274,-255)"><path d="M256 120 C262 205 308 250 392 256 C308 262 262 307 256 392 C250 307 204 262 120 256 C204 250 250 205 256 120Z"/><path d="M388 118 C391 142 404 155 428 158 C404 161 391 174 388 198 C385 174 372 161 348 158 C372 155 385 142 388 118Z"/></g></g>
+<g id="start-here-kde" class="ColorScheme-Text" fill="currentColor" transform="translate(44,0)"><rect width="32" height="32" opacity="0"/><g transform="translate(16.0,16.0) scale(0.08831) translate(-274,-255)"><path d="M256 120 C262 205 308 250 392 256 C308 262 262 307 256 392 C250 307 204 262 120 256 C204 250 250 205 256 120Z"/><path d="M388 118 C391 142 404 155 428 158 C404 161 391 174 388 198 C385 174 372 161 348 158 C372 155 385 142 388 118Z"/></g></g>
+</svg>
+SVG_EOF
+
 ICONS="$R/usr/share/icons"
 ls -d "$ICONS"/MacTahoe* >/dev/null
 
@@ -281,6 +297,14 @@ for f in "$R"/usr/share/plasma/look-and-feel/com.github.vinceliuice.MacTahoe-*/c
   [ -f "$f" ] && sed -i '/^kickoff.writeConfig("global", "Alt+F1")$/a kickoff.currentConfigGroup = ["General"]\nkickoff.writeConfig("icon", "artificialos-logo")' "$f"
 done || true
 
+# ---- Plasma panel start-button icon and login-splash logo (both were the Apple logo)
+for d in "$R"/usr/share/plasma/desktoptheme/MacTahoe-*/icons; do
+  gzip -c "$A/plasma-start.svg" > "$d/start.svgz"
+done
+for f in "$R"/usr/share/plasma/look-and-feel/com.github.vinceliuice.MacTahoe-*/contents/splash/images/logo.svg; do
+  [ -f "$f" ] && cp "$A/logo-icon.svg" "$f"
+done || true
+
 # ---- replace Apple-style wallpapers
 for f in "$R"/usr/share/wallpapers/MacTahoe*/contents/images/*.jpeg; do cp "$A/wallpaper.jpg" "$f"; done
 
@@ -301,6 +325,42 @@ done || true
 rm -rf "$A"
 HOOK_EOF
 chmod +x config/hooks/live/0200-artificialos-branding.hook.chroot
+
+# ---------------------- artificialOS: Apple logo in Plasma launcher + login splash
+cat > config/hooks/live/0250-artificialos-splash.hook.chroot <<'HOOK_EOF'
+#!/bin/bash
+# artificialOS: replace the Apple logo in the Plasma panel launcher icon and the login splash screen.
+set -e
+R="${ROOT:-}"
+A="$(mktemp -d)"
+cat > "$A/plasma-start.svg" <<'SVG_EOF'
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 100 40"><defs><style id="current-color-scheme" type="text/css">.ColorScheme-Text { color:#363636; }</style></defs>
+<g id="16-16-start-here-kde" class="ColorScheme-Text" fill="currentColor" transform="translate(0,0)"><rect x="0" y="0" width="16" height="16" opacity="0"/><g transform="translate(8.0,8.0) scale(0.04416) translate(-274,-255)"><path d="M256 120 C262 205 308 250 392 256 C308 262 262 307 256 392 C250 307 204 262 120 256 C204 250 250 205 256 120Z"/><path d="M388 118 C391 142 404 155 428 158 C404 161 391 174 388 198 C385 174 372 161 348 158 C372 155 385 142 388 118Z"/></g></g>
+<g id="22-22-start-here-kde" class="ColorScheme-Text" fill="currentColor" transform="translate(20,0)"><rect x="0" y="0" width="22" height="22" opacity="0"/><g transform="translate(11.0,11.0) scale(0.06071) translate(-274,-255)"><path d="M256 120 C262 205 308 250 392 256 C308 262 262 307 256 392 C250 307 204 262 120 256 C204 250 250 205 256 120Z"/><path d="M388 118 C391 142 404 155 428 158 C404 161 391 174 388 198 C385 174 372 161 348 158 C372 155 385 142 388 118Z"/></g></g>
+<g id="start-here-kde" class="ColorScheme-Text" fill="currentColor" transform="translate(46,0)"><rect x="0" y="0" width="32" height="32" opacity="0"/><g transform="translate(16.0,16.0) scale(0.08831) translate(-274,-255)"><path d="M256 120 C262 205 308 250 392 256 C308 262 262 307 256 392 C250 307 204 262 120 256 C204 250 250 205 256 120Z"/><path d="M388 118 C391 142 404 155 428 158 C404 161 391 174 388 198 C385 174 372 161 348 158 C372 155 385 142 388 118Z"/></g></g>
+</svg>
+SVG_EOF
+cat > "$A/splash-logo.svg" <<'SVG_EOF'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -200 912 912" width="450" height="450"><defs>
+<linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".55" stop-color="#6366f1"/><stop offset="1" stop-color="#d946ef"/></linearGradient>
+<linearGradient id="ms" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="mr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".4" stop-color="#fff" stop-opacity=".12"/><stop offset=".65" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></linearGradient>
+<radialGradient id="mb" cx=".5" cy="1" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<clipPath id="mc"><rect x="24" y="24" width="464" height="464" rx="128"/></clipPath></defs><rect x="24" y="24" width="464" height="464" rx="128" fill="url(#mg)"/>
+<g clip-path="url(#mc)"><rect x="24" y="24" width="464" height="250" fill="url(#ms)"/><rect x="24" y="300" width="464" height="190" fill="url(#mb)"/></g>
+<rect x="27" y="27" width="458" height="458" rx="125" fill="none" stroke="url(#mr)" stroke-width="6"/><path d="M256 120 C262 205 308 250 392 256 C308 262 262 307 256 392 C250 307 204 262 120 256 C204 250 250 205 256 120Z" fill="#fff"/><path d="M388 118 C391 142 404 155 428 158 C404 161 391 174 388 198 C385 174 372 161 348 158 C372 155 385 142 388 118Z" fill="#fff" opacity=".92"/></svg>
+SVG_EOF
+# panel launcher icon inside each Plasma desktop theme (Plasma wants it gzip-compressed)
+for d in "$R"/usr/share/plasma/desktoptheme/MacTahoe*/icons; do
+  [ -d "$d" ] && gzip -9 -c "$A/plasma-start.svg" > "$d/start.svgz"
+done || true
+# splash screen shown right after the boot animation / login
+for f in "$R"/usr/share/plasma/look-and-feel/com.github.vinceliuice.MacTahoe-*/contents/splash/images/logo.svg; do
+  [ -f "$f" ] && cp "$A/splash-logo.svg" "$f"
+done || true
+rm -rf "$A"
+HOOK_EOF
+chmod +x config/hooks/live/0250-artificialos-splash.hook.chroot
 
 # ---------------------- artificialOS boot animation (Plymouth)
 cat > config/hooks/live/0300-artificialos-plymouth.hook.chroot <<'HOOK_EOF'
@@ -522,6 +582,118 @@ for d in $(qdbus6 org.kde.KWin /org/kde/KWin/InputDevice org.kde.KWin.InputDevic
 done
 EOF
 chmod +x config/includes.chroot/usr/local/bin/tahoe-first-run
+
+# ---------------- save files and downloaded apps on the USB stick / SD card
+mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/share/applications
+cat > config/includes.chroot/usr/local/bin/artificialos-persistence <<'PERSIST_EOF'
+#!/bin/bash
+# artificialOS: keep your files and downloaded apps on the USB stick / SD card you booted from.
+# Uses only the EMPTY space after the system on that drive; nothing already on it is touched.
+MIN=536870912   # need at least 512 MB of empty space
+
+biggest_gap() {  # prints: <start sector> <size in bytes> of the biggest empty gap on the disk
+  local ss; ss=$(blockdev --getss "$1" 2>/dev/null || echo 512)
+  sfdisk -F "$1" 2>/dev/null | awk -v ss="$ss" '$1 ~ /^[0-9]+$/ && NF==4 { if ($3 > m) { m=$3; s=$1 } } END { printf "%d %d\n", s, m*ss }'
+}
+free_bytes() { biggest_gap "$1" | cut -d' ' -f2; }
+last_part() {    # prints: <start sector> <device> of the partition that starts last
+  sfdisk -l -o Device,Start "$1" 2>/dev/null | awk '$1 ~ /^\/dev\// { if ($2+0 >= m+0) { m=$2; d=$1 } } END { print m+0, d }'
+}
+
+# ---------- root-only helpers (called through sudo) ----------
+if [ "$1" = "--free" ]; then free_bytes "$2"; exit 0; fi
+if [ "$1" = "--root" ]; then
+  DISK="$2"
+  [ -b "$DISK" ] || exit 2
+  read -r GAP_START GAP_BYTES <<< "$(biggest_gap "$DISK")"
+  [ "${GAP_BYTES:-0}" -ge "$MIN" ] || exit 3
+  START=$(( (GAP_START + 2047) / 2048 * 2048 ))          # align to 1 MiB
+  read -r OLD_LAST _ <<< "$(last_part "$DISK")"
+  printf '%s,,L\n' "$START" | sfdisk --append "$DISK" >/dev/null 2>&1
+  partx -a "$DISK" >/dev/null 2>&1
+  partprobe "$DISK" >/dev/null 2>&1
+  udevadm settle >/dev/null 2>&1
+  read -r NEW_START NEW <<< "$(last_part "$DISK")"
+  # the new partition must start exactly where we asked, in the empty space
+  [ "$NEW_START" = "$START" ] && [ -n "$NEW" ] || exit 4
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [ -b "$NEW" ] && break; sleep 1; done
+  [ -b "$NEW" ] || exit 4
+  # never format anything that already holds data
+  [ -z "$(blkid -p -s TYPE -o value "$NEW" 2>/dev/null)" ] || exit 7
+  [ "$(blockdev --getsize64 "$NEW")" -ge "$MIN" ] || exit 8
+  mkfs.ext4 -F -q -L persistence "$NEW" || exit 5
+  M=$(mktemp -d); mount "$NEW" "$M" || exit 6
+  echo "/ union" > "$M/persistence.conf"
+  sync; umount "$M"; rmdir "$M"
+  exit 0
+fi
+
+# ---------- user-facing part ----------
+PROMPT=0; [ "$1" = "--prompt" ] && PROMPT=1
+say() { if command -v kdialog >/dev/null; then kdialog --title artificialOS --msgbox "$1"; else echo "$1"; fi; }
+quiet_or_say() { [ "$PROMPT" = 1 ] || say "$1"; exit 0; }
+
+if [ -d /run/live/persistence ] && [ -n "$(ls -A /run/live/persistence 2>/dev/null)" ]; then
+  quiet_or_say "Saving is already on. Your files and apps are being kept on this drive."
+fi
+[ "$PROMPT" = 1 ] && [ -e "$HOME/.config/artificialos-no-save-prompt" ] && exit 0
+
+SRC=$(findmnt -n -o SOURCE /run/live/medium 2>/dev/null)
+[ -n "$SRC" ] || quiet_or_say "I can't tell which drive artificialOS started from, so I can't set up saving."
+case "$SRC" in /dev/sr*|/dev/loop*) quiet_or_say "artificialOS started from a disc or a disk image, which can't save files.";; esac
+PK=$(lsblk -no PKNAME "$SRC" 2>/dev/null | head -1)
+DISK="/dev/${PK:-${SRC#/dev/}}"
+FREE=$(sudo -n "$0" --free "$DISK" 2>/dev/null || echo 0)
+if [ "${FREE:-0}" -lt "$MIN" ]; then
+  quiet_or_say "There isn't enough empty space on this drive (need 512 MB or more) to save files."
+fi
+GB=$(awk -v b="$FREE" 'BEGIN{printf "%.1f", b/1073741824}')
+MSG="artificialOS can keep your files and the apps you download on this drive ($GB GB free). Nothing already on the drive is erased.\n\nSet up saving now? You'll restart once afterwards."
+if [ "$PROMPT" = 1 ]; then
+  kdialog --title artificialOS --yes-label "Set up saving" --no-label "Not now" --cancel-label "Don't ask again" --yesnocancel "$MSG"
+  rc=$?
+  [ $rc = 2 ] && { mkdir -p "$HOME/.config"; touch "$HOME/.config/artificialos-no-save-prompt"; exit 0; }
+  [ $rc = 0 ] || exit 0
+else
+  kdialog --title artificialOS --yesno "$MSG" || exit 0
+fi
+if sudo -n "$0" --root "$DISK"; then
+  kdialog --title artificialOS --yes-label "Restart now" --no-label "Later" --yesno "Saving is ready. Restart to start using it." && sudo -n systemctl reboot
+else
+  say "Sorry, setting up saving failed (the drive may be write-protected). Nothing was changed."
+fi
+PERSIST_EOF
+chmod +x config/includes.chroot/usr/local/bin/artificialos-persistence
+
+cat > config/includes.chroot/usr/share/applications/artificialos-persistence.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Save Files on This Drive
+Comment=Keep your files and downloaded apps after you shut down
+Exec=/usr/local/bin/artificialos-persistence
+Icon=drive-removable-media
+Categories=System;Settings;
+EOF
+
+# offer to set it up ~20 s after login (stays silent if saving is already on)
+cat > config/includes.chroot/etc/skel/.config/autostart/artificialos-persistence.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=artificialOS saving setup
+Exec=bash -c "sleep 20; /usr/local/bin/artificialos-persistence --prompt"
+X-KDE-autostart-phase=2
+EOF
+
+# passwordless sudo for the live user + Flathub for the app store
+cat > config/hooks/live/0400-artificialos-persistence.hook.chroot <<'HOOK_EOF'
+#!/bin/bash
+set -e
+mkdir -p /etc/sudoers.d
+echo 'user ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/artificialos-live
+chmod 0440 /etc/sudoers.d/artificialos-live
+flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo || echo "WARN: could not add Flathub (add it later from Discover)"
+HOOK_EOF
+chmod +x config/hooks/live/0400-artificialos-persistence.hook.chroot
 
 # NetworkManager owns Wi-Fi
 mkdir -p config/includes.chroot/etc/NetworkManager/conf.d
